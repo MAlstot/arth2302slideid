@@ -56,6 +56,7 @@
   .correct .mark{color:var(--ok)} .wrong .mark{color:var(--bad)}
   .given{margin:4px 0 0;font-size:.95rem}
   .timer{font-weight:700;color:var(--bad)}
+  .skip{color:var(--bad);font-weight:700}
   .summary h2{margin:0 0 4px;font-size:1.25rem}
   .summary h3{margin:16px 0 6px;font-size:1.05rem}
   .big{font-size:2rem;font-weight:800;color:var(--btn);margin:2px 0}
@@ -244,7 +245,7 @@
   }
   function check(){
     if(checked) return; checked=true; clearInterval(timer); $('gTimer').setAttribute('aria-live','off');
-    var w = qs[qi], right=0, asked=0, missed=[];
+    var w = qs[qi], right=0, asked=0, missed=[], skipped=[];
     FIELDS.forEach(function(f,fi){
       var set = $('gForm').querySelectorAll('input[name="f'+fi+'"]');
       if(!set.length) return;
@@ -252,9 +253,10 @@
       var picked = $('gForm').querySelector('input[name="f'+fi+'"]:checked');
       [].forEach.call(set,function(inp){
         inp.disabled=true; var lab=inp.parentNode, mk=lab.querySelector('.mark');
-        if(inp.value===w[f[0]]){ lab.classList.add('correct'); mk.textContent='Correct answer'; }
-        else if(picked===inp){ lab.classList.add('wrong'); mk.textContent='Your answer'; }
+        if(inp.value===w[f[0]]){ lab.classList.add('correct'); mk.textContent = picked===inp ? 'Your answer: correct' : 'Correct answer'; }
+        else if(picked===inp){ lab.classList.add('wrong'); mk.textContent='Your answer: incorrect'; }
       });
+      if(!picked){ var lg=$('gForm').querySelector('fieldset[data-f="'+fi+'"] legend'); if(lg) lg.insertAdjacentHTML('beforeend',' <span class="skip">(not answered)</span>'); skipped.push(f[1]); }
       if(picked && picked.value===w[f[0]]) right++; else { missed.push(f[1]); fieldMiss[f[1]]++; }
     });
     score += right; possible += asked;
@@ -264,7 +266,8 @@
       missed.forEach(function(m){ s.fields[m] = (s.fields[m]||0)+1; });
     } else { streak++; if(streak>best) best=streak; if(study[w.fig]) delete study[w.fig]; }
     var img=$('gFig').querySelector('img'); if(img) img.alt = w.title;
-    $('gFeed').textContent = (missed.length ? right+' of '+asked+' correct for '+w.title+'.' : 'Perfect! All '+asked+' correct for '+w.title+'.');
+    $('gFeed').textContent = (missed.length ? right+' of '+asked+' correct for '+w.title+'.' : 'Perfect! All '+asked+' correct for '+w.title+'.') +
+      (skipped.length ? ' Not answered: '+skipped.join(', ')+'.' : '');
     hud(); $('gBar').style.width = Math.round((qi+1)/qs.length*100)+'%';
     $('gCheck').classList.add('hidden'); $('gNext').classList.remove('hidden');
     $('gNext').textContent = qi<qs.length-1 ? 'Next image' : 'See my results';
